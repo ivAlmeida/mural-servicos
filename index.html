@@ -1,0 +1,133 @@
+Projeto
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mural de Serviços - Céu de Oxóssi</title>
+    <style>
+        :root {
+            --verde-oxossi: #008f39; /* O verde da sua imagem */
+            --branco: #ffffff;
+            --cinza-claro: #f4f4f4;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--cinza-claro);
+            margin: 0;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            padding: 40px 20px;
+            background-color: var(--branco);
+            border-bottom: 5px solid var(--verde-oxossi);
+            border-radius: 8px;
+            margin-bottom: 30px;
+        }
+
+        header h1 {
+            color: var(--verde-oxossi);
+            margin: 0;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        #mural {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .card {
+            background: var(--branco);
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            padding: 20px;
+            transition: transform 0.2s;
+            border-left: 8px solid var(--verde-oxossi);
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .card h3 {
+            color: var(--verde-oxossi);
+            margin-top: 0;
+        }
+
+        .categoria {
+            display: inline-block;
+            background: var(--verde-oxossi);
+            color: white;
+            padding: 3px 10px;
+            border-radius: 15px;
+            font-size: 0.8em;
+            margin-bottom: 10px;
+        }
+
+        .contato {
+            display: block;
+            margin-top: 15px;
+            font-weight: bold;
+            color: #333;
+            text-decoration: none;
+        }
+
+        .contato:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Mural de Serviços</h1>
+    </header>
+
+    <div id="mural">
+        <p style="text-align: center;">Carregando serviços...</p>
+    </div>
+
+    <script>
+        const SUPABASE_URL = "https://kxqnocjgpttrtgsppana.supabase.co/rest/v1/servicos_divulgados?select=*&status=eq.ativo";
+        const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt4cW5vY2pncHR0cnRnc3BwYW5hIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE0NjEwOTcsImV4cCI6MjA4NzAzNzA5N30.U42z4CS7sh_mXr5ZQOBl_B9AK6QZDYr-16gW5YEve1U";
+
+        async function carregarServicos() {
+            try {
+                const resposta = await fetch(SUPABASE_URL, {
+                    headers: {
+                        "apikey": SUPABASE_KEY,
+                        "Authorization": `Bearer ${SUPABASE_KEY}`
+                    }
+                });
+                const servicos = await resposta.json();
+               
+                const mural = document.getElementById('mural');
+                mural.innerHTML = ''; // Limpa o carregando
+
+                servicos.forEach(s => {
+                    const card = `
+                        <div class="card">
+                            <span class="categoria">${s.categoria}</span>
+                            <h3>${s.nome_profissional}</h3>
+                            <p>${s.descricao}</p>
+                            <a href="https://wa.me/${s.contato.replace(/\D/g,'')}" class="contato">📱 Contato: ${s.contato}</a>
+                        </div>
+                    `;
+                    mural.innerHTML += card;
+                });
+            } catch (erro) {
+                console.error("Erro ao carregar:", erro);
+                document.getElementById('mural').innerHTML = "<p>Erro ao carregar os serviços.</p>";
+            }
+        }
+
+        carregarServicos();
+    </script>
+</body>
+</html>
