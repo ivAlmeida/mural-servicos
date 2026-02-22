@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
@@ -7,7 +6,7 @@
     <title>Mural de Serviços - Céu de Oxóssi</title>
     <style>
         :root {
-            --verde-oxossi: #008f39; /* O verde da sua imagem */
+            --verde-oxossi: #008f39;
             --branco: #ffffff;
             --cinza-claro: #f4f4f4;
         }
@@ -50,6 +49,8 @@
             padding: 20px;
             transition: transform 0.2s;
             border-left: 8px solid var(--verde-oxossi);
+            /* Garante que o conteúdo interno não vaze */
+            overflow: hidden; 
         }
 
         .card:hover {
@@ -72,15 +73,23 @@
             margin-bottom: 10px;
         }
 
-        .contato {
-            display: block;
+        /* CORREÇÃO DO LINK VAZANDO */
+        .contato-container {
             margin-top: 15px;
+            word-wrap: break-word;
+            word-break: break-word;
+            overflow-wrap: break-word;
+        }
+
+        .contato-link {
+            color: var(--verde-oxossi);
             font-weight: bold;
-            color: #333;
             text-decoration: none;
         }
 
-        .contato:hover { text-decoration: underline; }
+        .contato-link:hover {
+            text-decoration: underline;
+        }
     </style>
 </head>
 <body>
@@ -106,17 +115,36 @@
                     }
                 });
                 const servicos = await resposta.json();
-               
+                
                 const mural = document.getElementById('mural');
-                mural.innerHTML = ''; // Limpa o carregando
+                mural.innerHTML = ''; 
 
                 servicos.forEach(s => {
+                    // LÓGICA DE ANALISTA DE DADOS: Tratar a entrada do contato
+                    let linkFinal;
+                    let textoExibicao;
+
+                    if (s.contato.toLowerCase().includes('http')) {
+                        // Se for link (Instagram)
+                        linkFinal = s.contato;
+                        textoExibicao = "Acesse o Instagram";
+                    } else {
+                        // Se for número (WhatsApp)
+                        linkFinal = `https://wa.me/${s.contato.replace(/\D/g,'')}`;
+                        textoExibicao = `📱 WhatsApp: ${s.contato}`;
+                    }
+
                     const card = `
                         <div class="card">
                             <span class="categoria">${s.categoria}</span>
                             <h3>${s.nome_profissional}</h3>
                             <p>${s.descricao}</p>
-                            <a href="https://wa.me/${s.contato.replace(/\D/g,'')}" class="contato">📱 Contato: ${s.contato}</a>
+                            <div class="contato-container">
+                                <strong>Contato:</strong> 
+                                <a href="${linkFinal}" target="_blank" class="contato-link">
+                                    ${textoExibicao}
+                                </a>
+                            </div>
                         </div>
                     `;
                     mural.innerHTML += card;
@@ -130,7 +158,5 @@
         carregarServicos();
     </script>
 </body>
-
 </html>
-
 
