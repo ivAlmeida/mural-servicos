@@ -20,11 +20,11 @@
 
         header {
             text-align: center;
-            padding: 40px 20px;
+            padding: 30px 20px;
             background-color: var(--branco);
             border-bottom: 5px solid var(--verde-oxossi);
             border-radius: 8px;
-            margin-bottom: 30px;
+            margin-bottom: 20px;
         }
 
         header h1 {
@@ -32,6 +32,31 @@
             margin: 0;
             text-transform: uppercase;
             letter-spacing: 2px;
+        }
+
+        .busca-container {
+            max-width: 1200px;
+            margin: 0 auto 30px auto;
+            text-align: center;
+        }
+
+        #inputBusca {
+            width: 100%;
+            max-width: 500px;
+            padding: 12px 20px;
+            border: 2px solid var(--verde-oxossi);
+            border-radius: 25px;
+            font-size: 16px;
+            outline: none;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        /* ESTILO DO CONTADOR */
+        #contador {
+            margin-top: 10px;
+            font-weight: bold;
+            color: #666;
+            font-size: 0.9em;
         }
 
         #mural {
@@ -49,8 +74,8 @@
             padding: 20px;
             transition: transform 0.2s;
             border-left: 8px solid var(--verde-oxossi);
-            /* Garante que o conteúdo interno não vaze */
-            overflow: hidden; 
+            display: flex;
+            flex-direction: column;
         }
 
         .card:hover {
@@ -58,27 +83,22 @@
             box-shadow: 0 5px 15px rgba(0,0,0,0.1);
         }
 
-        .card h3 {
-            color: var(--verde-oxossi);
-            margin-top: 0;
-        }
-
         .categoria {
-            display: inline-block;
+            align-self: flex-start;
             background: var(--verde-oxossi);
             color: white;
-            padding: 3px 10px;
+            padding: 3px 12px;
             border-radius: 15px;
-            font-size: 0.8em;
+            font-size: 0.75em;
             margin-bottom: 10px;
+            text-transform: uppercase;
         }
 
-        /* CORREÇÃO DO LINK VAZANDO */
         .contato-container {
-            margin-top: 15px;
+            margin-top: auto; /* Empurra o contato para o fim do card */
+            padding-top: 15px;
+            border-top: 1px dashed #eee;
             word-wrap: break-word;
-            word-break: break-word;
-            overflow-wrap: break-word;
         }
 
         .contato-link {
@@ -98,13 +118,18 @@
         <h1>Mural de Serviços</h1>
     </header>
 
-    <div id="mural">
-        <p style="text-align: center;">Carregando serviços...</p>
+    <div class="busca-container">
+        <input type="text" id="inputBusca" placeholder="🔍 Buscar por função (ex: Velas, Professor)..." onkeyup="filtrarServicos()">
+        <div id="contador">Carregando serviços...</div>
     </div>
+
+    <div id="mural"></div>
 
     <script>
         const SUPABASE_URL = "https://kxqnocjgpttrtgsppana.supabase.co/rest/v1/servicos_divulgados?select=*";
         const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt4cW5vY2pncHR0cnRnc3BwYW5hIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE0NjEwOTcsImV4cCI6MjA4NzAzNzA5N30.U42z4CS7sh_mXr5ZQOBl_B9AK6QZDYr-16gW5YEve1U";
+
+        let todosServicos = [];
 
         async function carregarServicos() {
             try {
@@ -114,49 +139,61 @@
                         "Authorization": `Bearer ${SUPABASE_KEY}`
                     }
                 });
-                const servicos = await resposta.json();
-                
-                const mural = document.getElementById('mural');
-                mural.innerHTML = ''; 
-
-                servicos.forEach(s => {
-                    // LÓGICA DE ANALISTA DE DADOS: Tratar a entrada do contato
-                    let linkFinal;
-                    let textoExibicao;
-
-                    if (s.contato.toLowerCase().includes('http')) {
-                        // Se for link (Instagram)
-                        linkFinal = s.contato;
-                        textoExibicao = "Acesse o Instagram";
-                    } else {
-                        // Se for número (WhatsApp)
-                        linkFinal = `https://wa.me/${s.contato.replace(/\D/g,'')}`;
-                        textoExibicao = `📱 WhatsApp: ${s.contato}`;
-                    }
-
-                    const card = `
-                        <div class="card">
-                            <span class="categoria">${s.categoria}</span>
-                            <h3>${s.nome_profissional}</h3>
-                            <p>${s.descricao}</p>
-                            <div class="contato-container">
-                                <strong>Contato:</strong> 
-                                <a href="${linkFinal}" target="_blank" class="contato-link">
-                                    ${textoExibicao}
-                                </a>
-                            </div>
-                        </div>
-                    `;
-                    mural.innerHTML += card;
-                });
+                todosServicos = await resposta.json();
+                renderizarCards(todosServicos);
             } catch (erro) {
-                console.error("Erro ao carregar:", erro);
-                document.getElementById('mural').innerHTML = "<p>Erro ao carregar os serviços.</p>";
+                console.error("Erro:", erro);
+                document.getElementById('contador').innerHTML = "Erro ao carregar dados.";
             }
+        }
+
+        function renderizarCards(lista) {
+            const mural = document.getElementById('mural');
+            const contador = document.getElementById('contador');
+            mural.innerHTML = ''; 
+
+            // Atualiza o contador com a lógica de plural/singular
+            const total = lista.length;
+            contador.innerText = total === 1 ? `1 serviço encontrado` : `${total} serviços encontrados`;
+
+            if (total === 0) {
+                mural.innerHTML = '<p style="text-align: center; grid-column: 1/-1;">Nenhum profissional encontrado para esta busca.</p>';
+                return;
+            }
+
+            lista.forEach(s => {
+                const ehLink = s.contato.toLowerCase().includes('http');
+                const linkFinal = ehLink ? s.contato : `https://wa.me/${s.contato.replace(/\D/g,'')}`;
+                const textoExibicao = ehLink ? "Acesse o Instagram" : `📱 WhatsApp: ${s.contato}`;
+
+                const card = `
+                    <div class="card">
+                        <span class="categoria">${s.categoria}</span>
+                        <h3>${s.nome_profissional}</h3>
+                        <p>${s.descricao}</p>
+                        <div class="contato-container">
+                            <strong>Contato:</strong> 
+                            <a href="${linkFinal}" target="_blank" class="contato-link">${textoExibicao}</a>
+                        </div>
+                    </div>
+                `;
+                mural.innerHTML += card;
+            });
+        }
+
+        function filtrarServicos() {
+            const termo = document.getElementById('inputBusca').value.toLowerCase();
+            const filtrados = todosServicos.filter(s => 
+                s.categoria.toLowerCase().includes(termo) || 
+                s.descricao.toLowerCase().includes(termo) ||
+                s.nome_profissional.toLowerCase().includes(termo)
+            );
+            renderizarCards(filtrados);
         }
 
         carregarServicos();
     </script>
 </body>
 </html>
+
 
