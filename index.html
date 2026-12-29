@@ -125,70 +125,85 @@
 
     <div id="mural"></div>
 
-    <script>
-        const SUPABASE_URL = "https://kxqnocjgpttrtgsppana.supabase.co/rest/v1/servicos_divulgados?select=*";
-        const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt4cW5vY2pncHR0cnRnc3BwYW5hIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE0NjEwOTcsImV4cCI6MjA4NzAzNzA5N30.U42z4CS7sh_mXr5ZQOBl_B9AK6QZDYr-16gW5YEve1U";
-
+   <script>
+        const API_URL = "https://script.google.com/macros/s/AKfycbx_XrQzjvvBtGYWs1QuMRhoAANs5oMJRXeoRHACcK3hAW73QKoS3lBttVEaPyIyNchvtg/exec";
         let todosServicos = [];
 
-        async function carregarServicos() {
-            try {
-                const resposta = await fetch(SUPABASE_URL, {
-                    headers: {
-                        "apikey": SUPABASE_KEY,
-                        "Authorization": `Bearer ${SUPABASE_KEY}`
-                    }
-                });
-                todosServicos = await resposta.json();
-                renderizarCards(todosServicos);
-            } catch (erro) {
-                console.error("Erro:", erro);
-                document.getElementById('contador').innerHTML = "Erro ao carregar dados.";
+        function formatarContato(contato) {
+            if (!contato) return "Não informado";
+            const texto = contato.trim();
+
+            // Instagram (@usuario ou link)
+            if (texto.startsWith("@") || texto.toLowerCase().includes("instagram.com")) {
+                const usuario = texto.replace(/^@/, "").replace(/^https?:\/\/(www\.)?instagram\.com\//i, "").replace(/\/.*$/, "");
+                return `<a class="contato-link" href="https://instagram.com/${usuario}" target="_blank" rel="noopener">📸 Instagram (@${usuario})</a>`;
             }
+
+            // E-mail
+            if (texto.includes("@") && texto.includes(".")) {
+                return `<a class="contato-link" href="mailto:${texto}">✉️ ${texto}</a>`;
+            }
+
+            // WhatsApp / Telefone (10 ou mais dígitos)
+            const numeros = texto.replace(/\D/g, "");
+            if (numeros.length >= 10) {
+                const numeroZap = numeros.length <= 11 ? `55${numeros}` : numeros;
+                return `<a class="contato-link" href="https://wa.me/${numeroZap}" target="_blank" rel="noopener">💬 WhatsApp: ${texto}</a>`;
+            }
+
+            return texto;
         }
 
-        function renderizarCards(lista) {
-            const mural = document.getElementById('mural');
-            const contador = document.getElementById('contador');
-            mural.innerHTML = ''; 
+        function renderizarServicos(lista) {
+            const mural = document.getElementById("mural");
+            const contador = document.getElementById("contador");
 
-            // Atualiza o contador com a lógica de plural/singular
-            const total = lista.length;
-            contador.innerText = total === 1 ? `1 serviço encontrado` : `${total} serviços encontrados`;
-
-            if (total === 0) {
-                mural.innerHTML = '<p style="text-align: center; grid-column: 1/-1;">Nenhum profissional encontrado para esta busca.</p>';
+            if (!lista.length) {
+                mural.innerHTML = "<p style='grid-column: 1 / -1; text-align: center;'>Nenhum serviço encontrado.</p>";
+                contador.textContent = "0 serviços encontrados";
                 return;
             }
 
-            lista.forEach(s => {
-                const ehLink = s.contato.toLowerCase().includes('http');
-                const linkFinal = ehLink ? s.contato : `https://wa.me/${s.contato.replace(/\D/g,'')}`;
-                const textoExibicao = ehLink ? "Acesse o Instagram" : `📱 WhatsApp: ${s.contato}`;
+            contador.textContent = `${lista.length} ${lista.length === 1 ? "serviço encontrado" : "serviços encontrados"}`;
 
-                const card = `
-                    <div class="card">
-                        <span class="categoria">${s.categoria}</span>
-                        <h3>${s.nome_profissional}</h3>
-                        <p>${s.descricao}</p>
-                        <div class="contato-container">
-                            <strong>Contato:</strong> 
-                            <a href="${linkFinal}" target="_blank" class="contato-link">${textoExibicao}</a>
-                        </div>
+            mural.innerHTML = lista.map(item => `
+                <div class="card">
+                    <span class="categoria">${item.categoria || "Geral"}</span>
+                    <h3>${item.nome || "Sem nome"}</h3>
+                    <p>${item.descricao || ""}</p>
+                    <div class="contato-container">
+                        ${formatarContato(item.contato)}
                     </div>
-                `;
-                mural.innerHTML += card;
-            });
+                </div>
+            `).join("");
         }
 
         function filtrarServicos() {
-            const termo = document.getElementById('inputBusca').value.toLowerCase();
-            const filtrados = todosServicos.filter(s => 
-                s.categoria.toLowerCase().includes(termo) || 
-                s.descricao.toLowerCase().includes(termo) ||
-                s.nome_profissional.toLowerCase().includes(termo)
+            const termo = document.getElementById("inputBusca").value.toLowerCase().trim();
+            const filtrados = todosServicos.filter(item =>
+                (item.nome || "").toLowerCase().includes(termo) ||
+                (item.categoria || "").toLowerCase().includes(termo) ||
+                (item.descricao || "").toLowerCase().includes(termo)
             );
-            renderizarCards(filtrados);
+            renderizarServicos(filtrados);
+        }
+
+        async function carregarServicos() {
+            const mural = document.getElementById("mural");
+            const contador = document.getElementById("contador");
+            contador.textContent = "Carregando serviços...";
+
+            try {
+                const resposta = await fetch(API_URL);
+                if (!resposta.ok) throw new Error("Erro ao consultar a planilha");
+
+                todosServicos = await resposta.json();
+                renderizarServicos(todosServicos);
+            } catch (erro) {
+                console.error("Erro ao carregar o mural:", erro);
+                contador.textContent = "Erro ao carregar";
+                mural.innerHTML = "<p style='grid-column: 1 / -1; text-align: center;'>Não foi possível carregar os serviços no momento.</p>";
+            }
         }
 
         carregarServicos();
